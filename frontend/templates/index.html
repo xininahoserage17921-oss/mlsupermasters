@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивная книга по ИИ</title>
+    <style>
+        body { font-family: sans-serif; display: flex; height: 100vh; margin: 0; }
+        #nav { width: 200px; border-right: 1px solid #ccc; padding: 1rem; background-color: #f8f9fa; }
+        #nav ul { list-style: none; padding: 0; }
+        #nav li { cursor: pointer; padding: 0.5rem; }
+        #nav li:hover { background-color: #e9ecef; }
+        #content { flex-grow: 1; padding: 1rem; overflow-y: auto; }
+        #chat-container { width: 300px; border-left: 1px solid #ccc; display: flex; flex-direction: column; }
+        #chat-messages { flex-grow: 1; padding: 1rem; overflow-y: auto; }
+        #chat-input { border-top: 1px solid #ccc; padding: 1rem; }
+        #chat-input input { width: 100%; padding: 0.5rem; }
+    </style>
+</head>
+<body>
+    <nav id="nav">
+        <h2>Главы</h2>
+        <ul>
+            <li onclick="loadChapter('chapter1')">Глава 1: Введение в машинное обучение</li>
+            <li onclick="loadChapter('chapter2')">Глава 2: Нейронные сети</li>
+        </ul>
+    </nav>
+    <main id="content">
+        <h1>Добро пожаловать в интерактивную книгу по ИИ!</h1>
+        <p>Выберите главу из меню слева, чтобы начать обучение.</p>
+    </main>
+    <div id="chat-container">
+        <div id="chat-messages"></div>
+        <div id="chat-input">
+            <input type="text" id="user-input" placeholder="Спросите что-нибудь...">
+        </div>
+    </div>
+
+    <script>
+        function loadChapter(chapterId) {
+            fetch(`/chapter/${chapterId}`)
+                .then(response => response.text())
+                .then(data => {
+                    document.getElementById('content').innerHTML = data;
+                });
+        }
+
+        document.getElementById('user-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const userInput = e.target.value;
+                const chatMessages = document.getElementById('chat-messages');
+
+                // Display user message
+                const userMessage = document.createElement('p');
+                userMessage.textContent = `Вы: ${userInput}`;
+                chatMessages.appendChild(userMessage);
+
+                // Send message to backend and get response
+                fetch('/api/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: userInput })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    const aiMessage = document.createElement('p');
+                    aiMessage.textContent = `ИИ: ${data.answer}`;
+                    chatMessages.appendChild(aiMessage);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                });
+
+                e.target.value = '';
+            }
+        });
+    </script>
+</body>
+</html>
